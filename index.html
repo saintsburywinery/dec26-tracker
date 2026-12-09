@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>December 2026 DTC Goals</title>
+<meta name="claude:search" content="Live tracker of December 2026 direct-to-consumer wine sales against goal. Shows running total vs goal path and last year, weekly pace, sales by associate, bottle goals by wine, and sales by channel. A clean report-style sales dashboard.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500&family=Montserrat:wght@400;500;600&display=swap">
+<style>
+/* Layout: single column report, tiles then tables; Saintsbury paper and forest palette */
+:root{
+  --color-bg:#F6F5F2;--color-panel:#FFFFFF;--color-fg:#1B1B1B;--color-fg-muted:#6B6A67;--color-border-line:#E1E1E1;
+  --color-ok:#2F6B3F;--color-warn:#9A5B12;--color-bad:#A23B2A;--accent:#004226;
+  --cds-chart-grid:#E7E6E2;--cds-chart-axis:#B9B7B1;--cds-chart-muted:#C8C4B8;--cds-chart-reference:#8A8780;
+  --cds-text-secondary:#6B6A67;--cds-surface-popover:#FFFFFF;--cds-border:#E1E1E1;--cds-shadow-popover:0 4px 16px rgba(0,0,0,.12);
+  --font-anthropic-sans:"Montserrat","Helvetica Neue",Arial,sans-serif;--font-anthropic-serif:"EB Garamond",Georgia,serif;
+  --cds-font-size-caption:12px;--cds-font-size-body:14px;--cds-font-size-heading:18px;--cds-font-size-title:34px;--cds-font-weight-medium:600;
+  --cds-gap-xs:4px;--cds-gap-sm:8px;--cds-gap-md:14px;--cds-gap-lg:20px;--cds-gap-xl:36px;--cds-pad-lg:18px;--cds-radius:6px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --color-bg:#141614;--color-panel:#1D201D;--color-fg:#ECEBE6;--color-fg-muted:#A3A19A;--color-border-line:#2F332F;
+  --color-ok:#7FC08F;--color-warn:#E0A75E;--color-bad:#E88B7A;--accent:#7FB894;
+  --cds-chart-grid:#2A2E2A;--cds-chart-axis:#4A4F4A;--cds-chart-muted:#5B5F56;--cds-chart-reference:#8A8E86;
+  --cds-text-secondary:#A3A19A;--cds-surface-popover:#232723;--cds-border:#363B36;--cds-shadow-popover:0 4px 16px rgba(0,0,0,.5);color-scheme:dark}}
+:root[data-theme="dark"]{
+  --color-bg:#141614;--color-panel:#1D201D;--color-fg:#ECEBE6;--color-fg-muted:#A3A19A;--color-border-line:#2F332F;
+  --color-ok:#7FC08F;--color-warn:#E0A75E;--color-bad:#E88B7A;--accent:#7FB894;
+  --cds-chart-grid:#2A2E2A;--cds-chart-axis:#4A4F4A;--cds-chart-muted:#5B5F56;--cds-chart-reference:#8A8E86;
+  --cds-text-secondary:#A3A19A;--cds-surface-popover:#232723;--cds-border:#363B36;--cds-shadow-popover:0 4px 16px rgba(0,0,0,.5);color-scheme:dark}
+body{background:var(--color-bg);color:var(--color-fg);font-family:var(--font-anthropic-sans)}
+.bf-page{max-width:1040px;margin:0 auto;padding-block:32px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.bf-chart{min-height:280px}
+.bf a{color:var(--accent)}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script>
+/* Stand-in for the dashboard runtime: data.json holds every dataset's rows. */
+(function(){
+  var store = null, failed = false, draws = [];
+  function run(){ draws.forEach(function(d){ document.querySelectorAll('[data-draw="'+d[0]+'"]').forEach(function(el){ try{ d[1](el); }catch(e){ console.error(e); } }); }); }
+  window.dash = {
+    colors: ['var(--accent)', 'var(--color-fg-muted)'],
+    data: function(id){ if(failed) return {status:'error', data:[]}; if(!store) return {status:'loading', data:[]}; return {status:'ok', data: store[id] || []}; },
+    draw: function(name, fn){ draws.push([name, fn]); },
+  };
+  function load(){
+    fetch('data.json?t=' + Date.now(), {cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function(j){ store = j; failed = false; run(); })
+      .catch(function(){ if(!store){ failed = true; run(); } });
+  }
+  document.addEventListener('DOMContentLoaded', function(){ load(); setInterval(load, 120000); });
+  var w = 0; window.addEventListener('resize', function(){ if(Math.abs(innerWidth - w) > 20){ w = innerWidth; run(); } });
+})();
+</script>
+<div class="bf-page">
+<style>
+.nv{display:grid;gap:var(--cds-gap-xl);font-family:var(--font-anthropic-sans);color:var(--color-fg)}
+.nv h1{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);margin:0;text-wrap:balance}
+.nv h2{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);margin:0 0 var(--cds-gap-xs)}
+.nv-lede{margin:var(--cds-gap-sm) 0 0;max-width:68ch;line-height:1.5;font-size:var(--cds-font-size-body)}
+.nv-sub{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);margin:var(--cds-gap-xs) 0 0;line-height:1.45}
+.nv-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:var(--cds-gap-md)}
+.nv-card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg);min-width:0}
+.nv-lab{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);text-transform:uppercase;letter-spacing:.06em}
+.nv-big{font-family:var(--font-anthropic-serif);font-weight:400;font-size:2.1rem;line-height:1.15;margin:6px 0 4px;font-variant-numeric:tabular-nums}
+.nv-small{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);line-height:1.45;margin:0}
+.nv-bar{position:relative;height:8px;border-radius:4px;background:var(--cds-chart-grid);margin:10px 0 8px}
+.nv-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.nv-bar b{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--color-fg)}
+.nv .good{color:var(--color-ok)}
+.nv .bad{color:var(--color-bad)}
+.nv-chart{position:relative;min-height:300px}
+.nv-chart svg{display:block}
+.nv-chart text{fill:var(--cds-text-secondary);font-size:11px;font-family:var(--font-anthropic-sans)}
+.nv-tip{position:absolute;pointer-events:none;background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:var(--cds-radius);padding:8px 10px;font-size:var(--cds-font-size-caption);line-height:1.5;white-space:nowrap;z-index:2}
+.nv-legend{display:flex;flex-wrap:wrap;gap:var(--cds-gap-md);font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin:0 0 6px}
+.nv-legend span{display:inline-flex;align-items:center;gap:6px}
+.nv-legend i{display:inline-block;width:16px;border-top:2px solid var(--cds-chart-muted)}
+.nv-legend i.dash{border-top-style:dashed}
+.nv-wrap{overflow-x:auto}
+.nv table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:var(--cds-font-size-body)}
+.nv th{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);font-weight:var(--cds-font-weight-medium);text-align:right;padding:6px 10px;border-bottom:1px solid var(--color-border-line);white-space:nowrap}
+.nv td{text-align:right;padding:9px 10px;border-bottom:1px solid var(--color-border-line);white-space:nowrap}
+.nv th:first-child,.nv td:first-child,.nv .nv-l{text-align:left}
+.nv tr.nv-mut td{color:var(--color-fg-muted)}
+.nv-tag{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin-left:6px}
+.nv-pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:var(--cds-font-size-caption);border:1px solid var(--color-border-line);color:var(--color-fg-muted)}
+.nv-pill.done{color:var(--color-ok);border-color:currentColor}
+.nv-pill.live{color:var(--color-warn);border-color:currentColor}
+.nv-pbar{display:inline-block;width:72px;height:6px;border-radius:3px;background:var(--cds-chart-grid);vertical-align:middle;margin-left:8px;position:relative;overflow:hidden}
+.nv-pbar i{position:absolute;left:0;top:0;bottom:0}
+.nv [data-dash-source-state=refreshing]{opacity:.5}
+.nv details{font-size:var(--cds-font-size-body);line-height:1.55}
+.nv details summary{cursor:pointer;font-weight:var(--cds-font-weight-medium)}
+.nv details ul{padding-left:1.2em;margin:var(--cds-gap-sm) 0 0;max-width:75ch}
+.nv details li{margin-bottom:6px}
+</style>
+<div class="nv">
+  <header id="top">
+    <h1>December 2026 DTC Goals</h1>
+    <p class="nv-lede">December wine sales are <b data-draw="num" data-source="summary" data-field="month_actual" data-row="0" data-fmt="usd">—</b>, which is <b data-draw="num" data-source="summary" data-field="pct_of_goal" data-row="0" data-fmt="pct">—</b> of the <b data-draw="num" data-source="summary" data-field="month_goal" data-row="0" data-fmt="usd">—</b> goal and <b data-draw="num" data-source="summary" data-field="vs_ly_same_point_pct" data-row="0" data-fmt="spct" data-color="1">—</b> compared with the same point last year.</p>
+    <p class="nv-sub">All DTC wine sales across the tasting room, Inbound, Web and Club, from paid Commerce7 orders. Tasting fees, gift cards and memberships are left out. Data through <span data-draw="num" data-source="summary" data-field="data_through_label" data-row="0" data-fmt="text">—</span>.</p>
+  </header>
+
+  <section class="nv-tiles" id="tiles" data-fetchpriority="high">
+    <div class="nv-card" id="tile-sales">
+      <div class="nv-lab">December sales</div>
+      <div class="nv-big" data-draw="num" data-source="summary" data-field="month_actual" data-row="0" data-fmt="usd">—</div>
+      <div class="nv-bar" data-draw="goalbar" data-source="summary" aria-label="Progress toward the reach goal, with a mark at the goal"></div>
+      <p class="nv-small">Goal <span data-draw="num" data-source="summary" data-field="month_goal" data-row="0" data-fmt="usd">—</span> · Reach <span data-draw="num" data-source="summary" data-field="month_reach" data-row="0" data-fmt="usd">—</span></p>
+    </div>
+    <div class="nv-card" id="tile-ly">
+      <div class="nv-lab">Vs. same point last year</div>
+      <div class="nv-big" data-draw="num" data-source="summary" data-field="vs_ly_same_point_pct" data-row="0" data-fmt="spct" data-color="1">—</div>
+      <p class="nv-small">Last year at this point: <span data-draw="num" data-source="summary" data-field="ly_same_point" data-row="0" data-fmt="usd">—</span>. The comparable 2025 month (Dec 2–31) was <span data-draw="num" data-source="summary" data-field="ly_comparable" data-row="0" data-fmt="usd">—</span>.</p>
+    </div>
+    <div class="nv-card" id="tile-togo">
+      <div class="nv-lab">Still to go for goal</div>
+      <div class="nv-big" data-draw="num" data-source="summary" data-field="to_goal" data-row="0" data-fmt="usd">—</div>
+      <p class="nv-small"><span data-draw="num" data-source="summary" data-field="days_left" data-row="0" data-fmt="int">—</span> days left, counting today. Reach needs <span data-draw="num" data-source="summary" data-field="to_reach" data-row="0" data-fmt="usd">—</span> more.</p>
+    </div>
+    <div class="nv-card" id="tile-members">
+      <div class="nv-lab">New club members</div>
+      <div class="nv-big" data-draw="num" data-source="summary" data-field="new_signups" data-row="0" data-fmt="int">—</div>
+      <p class="nv-small">Team goal <span data-draw="num" data-source="summary" data-field="signup_goal" data-row="0" data-fmt="int">—</span> for December (last year <span data-draw="num" data-source="summary" data-field="signup_ly" data-row="0" data-fmt="int">—</span>). Brand-new members only, so tier switches don't count.</p>
+    </div>
+  </section>
+
+  <section class="nv-sec" id="pace">
+    <h2>Running total vs. goal</h2>
+    <div class="nv-legend" id="pace-legend">
+      <span><i class="nv-sw" data-series="0"></i>2026 actual</span>
+      <span><i class="nv-sw dash" data-series="1"></i>Goal path</span>
+      <span><i class="nv-sw"></i>2025, matched by day</span>
+    </div>
+    <div class="nv-chart" data-draw="pace" data-source="daily"></div>
+    <p class="nv-small">Each 2026 day is matched with the 2025 day one later, so weekdays line up. The goal path follows last year's daily pattern, scaled to each week's goal. Shaded: Holiday Sparkling launch week (Dec 8–11 order-by) and Christmas.</p>
+  </section>
+
+  <section class="nv-sec" id="weeks">
+    <h2>Week by week</h2>
+    <div class="nv-wrap">
+      <table data-source="weeks" data-row-key="week">
+        <thead><tr><th>Week</th><th class="nv-l">Notes</th><th>Last year</th><th>Goal</th><th>Actual</th><th>% of goal</th><th class="nv-l">Status</th></tr></thead>
+        <tbody data-draw="week-rows"></tbody>
+      </table>
+    </div>
+    <p class="nv-small" style="margin-top:8px">Last-year weeks start one day later: Dec 2–7, Dec 8–14, Dec 15–21, Dec 22–28 and Dec 29–31, 2025. Cyber Monday 2025 (Dec 1) counted toward November.</p>
+  </section>
+
+  <section class="nv-sec" id="skus">
+    <h2>Sales by SKU</h2>
+    <p class="nv-small">Bottles sold in December, all channels including Club. Cases left start from Rory's Dec 8 count: about 85 cases of Sparkling and 110 cases of Passetoutgrains.</p>
+    <div class="nv-wrap">
+      <table data-source="skus" data-row-key="sku">
+        <thead><tr><th>Wine</th><th>Bottles</th><th>Goal</th><th>Reach</th><th>% of goal</th><th>Last 7 days</th><th>Tasting room</th><th>Inbound</th><th>Web</th><th>Per day to goal</th><th>Cases left</th></tr></thead>
+        <tbody data-draw="sku-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="nv-sec" id="associates">
+    <h2>Sales by associate, December</h2>
+    <p class="nv-small">POS and Inbound wine orders. Last year is Dec 2–31, 2025. Stephanie's last-year number is Alex's. Tyler is out Dec 7–13, so his goal is lower and Monica and Stephanie each picked up $700.</p>
+    <div class="nv-wrap">
+      <table data-source="associates" data-row-key="associate">
+        <thead><tr>
+          <th>Associate</th><th>Sales</th><th>Goal</th><th>Reach</th><th>% of goal</th><th>To goal</th><th>Orders</th><th>Order goal</th><th>Avg order</th>
+          <th>Bottles</th><th>New members</th><th>Member goal</th><th>Last year</th>
+        </tr></thead>
+        <tbody data-draw="assoc-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="nv-sec" id="channels">
+    <h2>December by channel</h2>
+    <div class="nv-wrap">
+      <table data-source="channels" data-row-key="channel">
+        <thead><tr><th>Channel</th><th>December 2026</th><th>Orders</th><th>Dec 2–31, 2025</th></tr></thead>
+        <tbody data-draw="chan-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <details id="method">
+    <summary>How the goals were set</summary>
+    <ul>
+      <li>Goals come from the December goal sheet prepared Dec 7, 2026. The goal is $100,000 and the reach is $107,500.</li>
+      <li>Cyber Monday fell on Dec 1 last year and Nov 30 this year, so it counted in November. The comparable 2025 month is Dec 2–31, 2025: $94,244. All of December 2025 was $110,723.</li>
+      <li>Jan–Nov 2026 DTC sales were up 6% on 2025 (Sep–Nov up 4%). Dec 1–6 was up 12% on Dec 2–7, 2025.</li>
+      <li>Jacob: last year's $47,914 plus about 8.5%. Tasting room: $28,800 shared by Monica, Stephanie and Tyler, last year's $27,347 plus 5%. Tyler's week out (Dec 7–13) was 14% of last year's tasting-room sales, so $1,400 of his share moved to Monica and Stephanie.</li>
+      <li>Web, Club, events and other sales are set at $19,200 (reach $20,000).</li>
+      <li>SKU goals (bottles, all channels): Sparkling 400 (reach 500), last December's 2024 Pet Nat release (376) plus about 6%; it has outsold last year's Pet Nat since launch (406 vs 160 non-club bottles in November). Passetoutgrains 180 (reach 240), about twice last December's 85, since it is in the Holiday Sparkling lineup this year; November was 505 non-club bottles vs 528 for the 2024.</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+(function () {
+  const usd = d3.format('$,.0f');
+  const fmt = {
+    usd: (v) => usd(v),
+    pct: (v) => d3.format('.1f')(v) + '%',
+    spct: (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + d3.format('.1f')(Math.abs(v)) + '%',
+    int: (v) => d3.format(',.0f')(v),
+    text: (v) => String(v),
+  };
+  window.nvFmt = fmt;
+
+  document.querySelectorAll('.nv-sw[data-series]').forEach((el) => { el.style.borderTopColor = dash.colors[+el.dataset.series]; });
+
+  dash.draw('num', (el) => {
+    const s = dash.data(el.dataset.source);
+    const row = s.status === 'ok' && s.data.length ? s.data[+el.dataset.row || 0] : null;
+    const v = row ? row[el.dataset.field] : null;
+    if (v == null) { el.textContent = '—'; return; }
+    el.textContent = (fmt[el.dataset.fmt] || fmt.text)(v);
+    if (el.dataset.color) { el.classList.toggle('good', v >= 0); el.classList.toggle('bad', v < 0); }
+  });
+
+  dash.draw('goalbar', (el) => {
+    el.replaceChildren();
+    const s = dash.data('summary');
+    if (s.status !== 'ok' || !s.data.length) return;
+    const r = s.data[0], max = r.month_reach;
+    const fill = document.createElement('i');
+    fill.style.width = Math.min(100, r.month_actual / max * 100) + '%';
+    fill.style.background = dash.colors[0];
+    const mark = document.createElement('b');
+    mark.style.left = (r.month_goal / max * 100) + '%';
+    el.append(fill, mark);
+  });
+
+  function cell(tr, text, cls) {
+    const td = document.createElement('td');
+    td.textContent = text;
+    if (cls) td.className = cls;
+    tr.appendChild(td);
+    return td;
+  }
+  const money = (v) => (v == null ? '—' : usd(v));
+  function pctCell(tr, v) {
+    const td = cell(tr, v == null ? '—' : d3.format('.0f')(v) + '%');
+    if (v != null) {
+      const bar = document.createElement('span'); bar.className = 'nv-pbar';
+      const i = document.createElement('i'); i.style.width = Math.min(100, v) + '%'; i.style.background = dash.colors[0];
+      bar.appendChild(i); td.appendChild(bar);
+    }
+  }
+
+  dash.draw('week-rows', (tb) => {
+    tb.replaceChildren();
+    const s = dash.data('weeks');
+    if (s.status !== 'ok') return;
+    for (const r of s.data) {
+      const tr = document.createElement('tr');
+      cell(tr, r.week); cell(tr, r.note || '', 'nv-l'); cell(tr, money(r.last_year)); cell(tr, money(r.goal));
+      cell(tr, money(r.actual)); pctCell(tr, r.pct_of_goal);
+      const st = cell(tr, '', 'nv-l');
+      const pill = document.createElement('span'); pill.className = 'nv-pill ' + String(r.status).toLowerCase(); pill.textContent = r.status;
+      st.appendChild(pill); tb.appendChild(tr);
+    }
+  });
+
+  dash.draw('sku-rows', (tb) => {
+    tb.replaceChildren();
+    const s = dash.data('skus');
+    if (s.status !== 'ok') return;
+    const n = (v) => (v == null ? '—' : fmt.int(v));
+    for (const r of s.data) {
+      const tr = document.createElement('tr');
+      if (r.tracked_only) tr.className = 'nv-mut';
+      const nm = cell(tr, r.wine);
+      const t = document.createElement('span'); t.className = 'nv-tag'; t.textContent = r.sku; nm.appendChild(t);
+      cell(tr, n(r.bottles)); cell(tr, n(r.goal)); cell(tr, n(r.reach)); pctCell(tr, r.pct_of_goal); cell(tr, n(r.last_7_days));
+      cell(tr, n(r.pos)); cell(tr, n(r.inbound)); cell(tr, n(r.web)); cell(tr, r.per_day_to_goal == null ? '—' : d3.format('.1f')(r.per_day_to_goal)); cell(tr, n(r.left_cases));
+      tb.appendChild(tr);
+    }
+  });
+
+  dash.draw('assoc-rows', (tb) => {
+    tb.replaceChildren();
+    const s = dash.data('associates');
+    if (s.status !== 'ok') return;
+    for (const r of s.data) {
+      const tr = document.createElement('tr');
+      tr.dataset.key = r.associate;
+      const name = cell(tr, r.associate);
+      if (r.tag) { const t = document.createElement('span'); t.className = 'nv-tag'; t.textContent = r.tag; name.appendChild(t); }
+      cell(tr, money(r.sales)); cell(tr, money(r.goal)); cell(tr, money(r.reach)); pctCell(tr, r.pct_of_goal); cell(tr, money(r.to_goal));
+      cell(tr, fmt.int(r.orders)); cell(tr, fmt.int(r.goal_orders)); cell(tr, r.orders ? money(r.aov) : '—'); cell(tr, fmt.int(r.bottles));
+      cell(tr, fmt.int(r.signups)); cell(tr, fmt.int(r.goal_signups)); cell(tr, money(r.last_year));
+      tb.appendChild(tr);
+    }
+  });
+
+  dash.draw('chan-rows', (tb) => {
+    tb.replaceChildren();
+    const s = dash.data('channels');
+    if (s.status !== 'ok') return;
+    for (const r of s.data) {
+      const tr = document.createElement('tr');
+      tr.dataset.key = r.channel;
+      cell(tr, r.channel); cell(tr, money(r.december)); cell(tr, fmt.int(r.orders)); cell(tr, money(r.ly));
+      tb.appendChild(tr);
+    }
+  });
+
+  dash.draw('pace', (el) => {
+    el.replaceChildren();
+    const s = dash.data('daily');
+    if (s.status === 'error') { el.textContent = 'Failed to load'; return; }
+    if (s.status !== 'ok' || !s.data.length) return;
+    const parse = d3.utcParse('%Y-%m-%d');
+    const rows = s.data.map((r) => Object.assign({}, r, { dt: parse(r.date) }));
+    const W = Math.max(300, el.clientWidth || 600), H = 300, m = { t: 22, r: 18, b: 26, l: 54 };
+    const x = d3.scaleUtc().domain(d3.extent(rows, (r) => r.dt)).range([m.l, W - m.r]);
+    const ymax = d3.max(rows, (r) => Math.max(r.cum_goal || 0, r.cum_last_year || 0, r.cum_actual || 0));
+    const y = d3.scaleLinear().domain([0, ymax]).nice().range([H - m.b, m.t]);
+    const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`)
+      .attr('role', 'img').attr('aria-label', 'Running total of December 2026 DTC wine sales against the goal path and 2025');
+    const day = 864e5, half = (x(new Date(rows[0].dt.getTime() + day)) - x(rows[0].dt)) / 2;
+    const bands = [['2026-12-08', '2026-12-11', 'Holiday Sparkling'], ['2026-12-24', '2026-12-25', 'Christmas']];
+    for (const [a, b, lab] of bands) {
+      const x0 = Math.max(m.l, x(parse(a)) - half), x1 = Math.min(W - m.r, x(parse(b)) + half);
+      svg.append('rect').attr('x', x0).attr('y', m.t).attr('width', x1 - x0).attr('height', H - m.b - m.t).style('fill', 'var(--cds-chart-grid)').style('opacity', 0.6);
+      svg.append('text').attr('x', (x0 + x1) / 2).attr('y', m.t - 8).attr('text-anchor', 'middle').text(lab);
+    }
+    const yt = y.ticks(5);
+    svg.append('g').selectAll('line').data(yt).join('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', (d) => y(d)).attr('y2', (d) => y(d)).style('stroke', 'var(--cds-chart-grid)');
+    svg.append('g').selectAll('text').data(yt).join('text').attr('x', m.l - 8).attr('y', (d) => y(d)).attr('dy', '0.32em').attr('text-anchor', 'end').text((d) => '$' + d3.format(',.0f')(d / 1000) + 'k');
+    const xt = rows.filter((r) => [1, 8, 15, 22, 29].includes(r.dt.getUTCDate()));
+    svg.append('g').selectAll('text').data(xt).join('text').attr('x', (r) => x(r.dt)).attr('y', H - 6).attr('text-anchor', 'middle').text((r) => d3.utcFormat('%b %-d')(r.dt));
+    svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', H - m.b).attr('y2', H - m.b).style('stroke', 'var(--cds-chart-axis)');
+    const line = (k) => d3.line().defined((r) => r[k] != null).x((r) => x(r.dt)).y((r) => y(r[k]));
+    svg.append('path').datum(rows).attr('d', line('cum_last_year')).style('fill', 'none').style('stroke', 'var(--cds-chart-muted)').style('stroke-width', 2);
+    svg.append('path').datum(rows).attr('d', line('cum_goal')).style('fill', 'none').style('stroke', dash.colors[1]).style('stroke-width', 2).style('stroke-dasharray', '5 4');
+    svg.append('path').datum(rows).attr('d', line('cum_actual')).style('fill', 'none').style('stroke', dash.colors[0]).style('stroke-width', 2.5);
+    const last = rows.filter((r) => r.cum_actual != null).pop();
+    if (last) {
+      svg.append('circle').attr('cx', x(last.dt)).attr('cy', y(last.cum_actual)).attr('r', 4).style('fill', dash.colors[0]);
+      svg.append('text').attr('x', x(last.dt) + 7).attr('y', y(last.cum_actual) - 8).style('fill', 'var(--color-fg)').style('font-weight', 600).text(usd(last.cum_actual));
+    }
+    const tip = document.createElement('div'); tip.className = 'nv-tip'; tip.hidden = true; el.appendChild(tip);
+    const guide = svg.append('line').attr('y1', m.t).attr('y2', H - m.b).style('stroke', 'var(--cds-chart-reference)').style('display', 'none');
+    const show = (ev) => {
+      const box = el.getBoundingClientRect();
+      const px = (ev.clientX - box.left) * (W / box.width);
+      const dt = x.invert(px);
+      const r = rows.reduce((a, b) => (Math.abs(b.dt - dt) < Math.abs(a.dt - dt) ? b : a));
+      guide.attr('x1', x(r.dt)).attr('x2', x(r.dt)).style('display', null);
+      const lines = [d3.utcFormat('%a %b %-d')(r.dt),
+        '2026 running total: ' + (r.cum_actual == null ? 'not yet' : usd(r.cum_actual)) + (r.actual == null ? '' : ' (day ' + usd(r.actual) + ')'),
+        'Goal path: ' + usd(r.cum_goal),
+        '2025 (' + d3.utcFormat('%b %-d')(parse(r.ly_date)) + '): ' + usd(r.cum_last_year)];
+      tip.replaceChildren(...lines.map((t, i) => { const d = document.createElement('div'); d.textContent = t; if (!i) d.style.fontWeight = 600; return d; }));
+      tip.hidden = false;
+      const left = (x(r.dt) / W) * box.width;
+      tip.style.left = Math.min(Math.max(0, left + 12), box.width - tip.offsetWidth) + 'px';
+      tip.style.top = '8px';
+    };
+    svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).style('fill', 'transparent')
+      .on('pointermove', show).on('pointerdown', show).on('pointerleave', () => { tip.hidden = true; guide.style('display', 'none'); });
+  });
+})();
+</script>
+
+</div>
